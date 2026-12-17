@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مسار الباص">
+<meta name="theme-color" content="#14433f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E">
+<title>مسار الباص المدرسي 🚌</title>
+<style>
+:root{--bg:#f1f5f3;--card:#fff;--ink:#17302e;--muted:#5d7270;--line:#dbe5e2;--brand:#14433f;--bus:#f5b700;--red:#d63a3a;--green:#1c8c4e;--orange:#ec8200;--soft:#e7eeec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"SF Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif;font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:8px 14px;background:var(--soft);font-weight:600;touch-action:manipulation}
+button.primary{background:var(--brand);color:#fff}
+button.ok{background:var(--green);color:#fff}
+button.warn{background:var(--orange);color:#fff}
+button.danger{background:var(--red);color:#fff}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,46%) minmax(0,1fr);grid-template-areas:"head" "map" "list"}
+header{grid-area:head;background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 6px) max(12px,env(safe-area-inset-right)) 9px max(12px,env(safe-area-inset-left))}
+header h1{font-size:17px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+header h1 small{font-weight:400;opacity:.8;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:#ffffff14;border-radius:10px;padding:4px 2px;text-align:center}
+.stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:11px;opacity:.88}
+.bar{height:5px;background:#ffffff22;border-radius:9px;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--bus);transition:width .3s}
+#mapwrap{grid-area:map;position:relative;overflow:hidden;background:#e4e9e6;min-height:0;direction:ltr}
+#map{position:absolute;inset:0;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+#tiles{position:absolute;inset:0}
+#tiles img{position:absolute;max-width:none;pointer-events:none;-webkit-user-drag:none}
+#route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#pins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center}
+.pin i{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0007;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:14px}
+.pin span{position:absolute;top:39px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fffffff0;color:#17302e;border-radius:7px;padding:1px 6px;font-size:12px;font-weight:600;box-shadow:0 1px 3px #0003;direction:rtl;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.red{background:var(--red)}.green{background:var(--green)}.orange{background:var(--orange)}
+#bus{position:absolute;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:var(--bus);border:3px solid #fff;box-shadow:0 0 0 7px #f5b70040,0 2px 6px #0006;display:grid;place-items:center;font-size:22px;pointer-events:none}
+.ctl{position:absolute;display:flex;flex-direction:column;gap:8px;z-index:5;direction:rtl}
+.ctl button{background:#fff;box-shadow:0 2px 7px #0003;min-width:48px}
+.ctl button.on{background:var(--bus)}
+#ctlR{top:10px;right:8px}#ctlR button{width:76px;min-height:54px;padding:5px 3px;font-size:12px;line-height:1.35}#ctlL{top:10px;left:10px}
+#zin,#zout{font-size:24px;padding:0}
+#attr{position:absolute;bottom:0;left:0;font-size:9px;background:#fffc;padding:1px 4px;color:#333}
+#tilemsg{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#fff;border-radius:10px;padding:6px 10px;font-size:12px;direction:rtl;width:max-content;max-width:90%}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:48px;pointer-events:none;z-index:6;filter:drop-shadow(0 2px 3px #0006)}
+#pickbar{position:absolute;bottom:14px;left:10px;right:10px;z-index:7;display:flex;gap:8px;direction:rtl}
+#pickbar button{flex:1;box-shadow:0 2px 8px #0004}
+#listwrap{grid-area:list;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 20px) max(10px,env(safe-area-inset-left));min-height:0}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:7px}
+.row.done{background:#edf7f0}.row.prob{background:#fff5e8}
+.check{width:50px;height:50px;min-height:50px;flex:none;border-radius:13px;border:2.5px solid var(--red);background:#fff;color:#fff;font-size:25px;padding:0}
+.check.green{background:var(--green);border-color:var(--green)}
+.check.orange{background:var(--orange);border-color:var(--orange)}
+.who{flex:1;min-width:0;background:none;text-align:right;padding:4px;border-radius:8px}
+.who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{color:var(--muted);font-weight:400;font-size:12.5px}
+.icon{width:48px;flex:none;padding:0;font-size:20px}
+.mv{display:flex;flex-direction:column;gap:3px}
+.mv button{min-height:36px;width:48px;padding:0}
+#sheet{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#sheetbox{background:#fff;width:100%;max-width:520px;max-height:90%;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:10px}
+#sheetbox h2{margin:0;font-size:20px}
+#sheetbox p{margin:0;line-height:1.6;color:var(--muted);font-size:14.5px}
+#sheetbox label{font-size:14px;font-weight:600}
+#sheetbox input,#sheetbox textarea,#sheetbox select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:16px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.msg{border-radius:12px;padding:10px;font-size:14px;line-height:1.6;background:var(--soft)}
+.msg.good{background:#e3f3e9;color:#125c33}.msg.bad{background:#fdeceb;color:#8d2020}
+#alerts{position:fixed;z-index:15;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);max-width:520px;margin:auto;display:flex;flex-direction:column;gap:8px;max-height:60%;overflow-y:auto}
+.alert{background:#fff;border:3px solid var(--bus);border-radius:18px;padding:12px;box-shadow:0 6px 20px #0004}
+.alert b{font-size:19px;display:block}
+.alert p{margin:3px 0 10px;color:var(--muted);font-size:14px}
+.alert div{display:flex;gap:8px}.alert button{flex:1}
+#toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);background:#17302e;color:#fff;border-radius:14px;padding:11px 16px;font-size:14.5px;width:max-content;max-width:calc(100% - 30px);line-height:1.5}
+@media (min-width:800px),(orientation:landscape) and (min-width:600px){
+ #app{grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(280px,340px) minmax(0,1fr);grid-template-areas:"head head" "list map"}
+}
+#app.full{grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "map"}
+#app.full #listwrap{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1><span>🚌 مسار الباص المدرسي</span><small id="date"></small></h1>
+  <div class="stats">
+   <div class="stat"><b id="sTotal">0</b><span>إجمالي الطالبات</span></div>
+   <div class="stat"><b id="sDone">0</b><span>تم استلامهن</span></div>
+   <div class="stat"><b id="sLeft">0</b><span>المتبقيات</span></div>
+   <div class="stat"><b id="sPct">0%</b><span>نسبة الإنجاز</span></div>
+  </div>
+  <div class="bar"><i id="sBar"></i></div>
+ </header>
+ <div id="mapwrap">
+  <div id="map"><div id="tiles"></div><svg id="route"><polyline fill="none" stroke="#14433f" stroke-width="3.5" stroke-opacity=".75" stroke-dasharray="8 6" stroke-linejoin="round"/></svg><div id="pins"></div><div id="bus" hidden>🚌</div></div>
+  <div class="ctl" id="ctlR">
+   <button id="gps">📍 موقعي الحالي</button>
+   <button id="fit">🗺️ كل الطالبات</button>
+   <button id="layer">🛰️ قمر صناعي</button>
+   <button id="full">⛶ تكبير</button>
+  </div>
+  <div class="ctl" id="ctlL"><button id="zin" aria-label="تقريب">+</button><button id="zout" aria-label="إبعاد">−</button></div>
+  <div id="cross" hidden>📍</div>
+  <div id="pickbar" hidden><button class="ok" id="pickOk">✓ هنا بيت الطالبة</button><button id="pickNo">إلغاء</button></div>
+  <div id="tilemsg" hidden>تعذر تحميل صورة الخريطة. تأكدي من الإنترنت.</div>
+  <div id="attr"></div>
+ </div>
+ <div id="listwrap">
+  <div class="tools">
+   <button class="primary" id="add">➕ إضافة طالبة</button>
+   <button class="primary" id="sort">🧭 ترتيب أقصر مسار</button>
+   <button id="reset">🔄 إعادة تعيين الجولة</button>
+   <button id="settings">⚙️ التنبيهات والنسخة</button>
+  </div>
+  <div id="list"></div>
+ </div>
+</div>
+<div id="alerts"></div>
+<div id="sheet" hidden><div id="sheetbox"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+"use strict";
+const KEY='bus-route-v1', $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const LABEL={red:'لم أصل بعد',green:'تم الاستلام',orange:'تجاوز / مشكلة'};
+function blank(n){return {id:uid(),num:String(n),name:'طالبة '+n,lat:null,lng:null,status:'red',near:false,alerted:false}}
+function clean(d){
+ if(!d||!Array.isArray(d.students))throw new Error('bad');
+ return {students:d.students.map(s=>{const ok=valid(s.lat,s.lng);return {id:/^[\w-]+$/.test(s.id)?s.id:uid(),num:String(s.num??''),name:String(s.name??''),lat:ok?+s.lat:null,lng:ok?+s.lng:null,status:LABEL[s.status]?s.status:'red',near:!!s.near,alerted:!!s.alerted}}),
+  alerts:d.alerts!==false,radius:[100,200,300].includes(+d.radius)?+d.radius:100,sat:!!d.sat,sorting:!!d.sorting};
+}
+function valid(a,b){return a!==null&&b!==null&&a!==''&&b!==''&&isFinite(a)&&isFinite(b)&&Math.abs(a)<=85&&Math.abs(b)<=180}
+let S;
+try{const raw=localStorage.getItem(KEY);S=raw?clean(JSON.parse(raw)):null}catch(e){S=null;try{localStorage.setItem(KEY+'-damaged',localStorage.getItem(KEY))}catch(_){}}
+if(!S)S=clean({students:Array.from({length:24},(_,i)=>blank(i+1))});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('⚠️ تعذر الحفظ. تأكدي أنك لست في التصفح الخاص.');return false}}
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,3800)}
+function dist(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742000*Math.asin(Math.min(1,Math.sqrt(x)))}
+const fmt=m=>m<1000?Math.round(m/10)*10+' م':(m/1000).toFixed(1)+' كم';
+const navURL=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=driving`;
+const has=s=>s.lat!==null;
+
+/* ---- location text parser ---- */
+function parseLoc(input){
+ let t=String(input||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/٫/g,'.').replace(/،/g,',').replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,'');
+ try{t=decodeURIComponent(t)}catch(e){}
+ const N='(-?\\d{1,3}(?:\\.\\d+)?)';let m;
+ const dms=[...t.matchAll(/(\d{1,3})\s*°\s*(\d{1,2})\s*['′’]\s*(\d{1,2}(?:\.\d+)?)\s*["″”]?\s*([NSEW])/gi)];
+ if(dms.length>=2){let la=null,lo=null;for(const x of dms){let v=+x[1]+x[2]/60+x[3]/3600;const h=x[4].toUpperCase();if(h=='S'||h=='W')v=-v;if(h=='N'||h=='S')la=v;else lo=v}
+  if(valid(la,lo))return [+la.toFixed(6),+lo.toFixed(6)]}
+ const pats=[new RegExp('!3d'+N+'!4d'+N),new RegExp('[?&](?:q|query|ll|destination|daddr|coordinate)=(?:loc:)?\\s*'+N+'\\s*,[\\s+]*'+N),new RegExp('/(?:search|place|dir)/(?:[^@]*?/)?'+N+',[\\s+]*'+N),new RegExp('@'+N+','+N),new RegExp('^\\s*'+N+'\\s*(?:[,;]|\\s)\\s*'+N+'\\s*$')];
+ for(const p of pats){m=t.match(p);if(m&&valid(+m[1],+m[2]))return [+m[1],+m[2]]}
+ return null;
+}
+const isShort=t=>/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)/i.test(t);
+
+/* ---- map ---- */
+const M={lat:23.588,lng:58.383,z:10,minZ:3,maxZ:19},mapEl=$('map');
+const LAYERS={street:{url:(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,attr:'© OpenStreetMap',max:19},
+ sat:{url:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,attr:'© Esri, Maxar',max:18}};
+const world=z=>256*2**z;
+function proj(la,lo,z){const s=Math.sin(la*Math.PI/180),w=world(z);return [(lo+180)/360*w,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*w]}
+function unproj(x,y,z){const w=world(z),n=Math.PI-2*Math.PI*y/w;return [180/Math.PI*Math.atan(Math.sinh(n)),x/w*360-180]}
+function toScreen(la,lo){const [cx,cy]=proj(M.lat,M.lng,M.z),[x,y]=proj(la,lo,M.z);return [x-cx+mapEl.clientWidth/2,y-cy+mapEl.clientHeight/2]}
+const tileMap=new Map();let tileOK=0,tileBad=0;
+function drawTiles(){
+ const L=LAYERS[S.sat?'sat':'street'];$('attr').textContent=L.attr;
+ const tz=Math.min(L.max,Math.round(M.z)),sc=2**(M.z-tz),ts=256*sc,W=mapEl.clientWidth,H=mapEl.clientHeight;
+ const [cx,cy]=proj(M.lat,M.lng,M.z),left=cx-W/2,top=cy-H/2,n=2**tz,seen=new Set();
+ for(let x=Math.floor(left/ts);x<=Math.floor((left+W)/ts);x++)for(let y=Math.max(0,Math.floor(top/ts));y<=Math.min(n-1,Math.floor((top+H)/ts));y++){
+  const k=[S.sat,tz,x,y].join('/');seen.add(k);let im=tileMap.get(k);
+  if(!im){im=new Image();im.alt='';im.onload=()=>{tileOK++;$('tilemsg').hidden=true};im.onerror=()=>{im.style.visibility='hidden';if(++tileBad>5&&!tileOK)$('tilemsg').hidden=false};im.src=L.url(tz,((x%n)+n)%n,y);$('tiles').appendChild(im);tileMap.set(k,im)}
+  im.style.left=(x*ts-left)+'px';im.style.top=(y*ts-top)+'px';im.style.width=im.style.height=(ts+.6)+'px';
+ }
+ for(const [k,im] of tileMap)if(!seen.has(k)){im.remove();tileMap.delete(k)}
+}
+function placePins(){
+ for(const p of $('pins').children){const s=S.students.find(q=>q.id==p.dataset.id);if(!s||!has(s))continue;const [x,y]=toScreen(s.lat,s.lng);p.style.left=x+'px';p.style.top=y+'px'}
+ const b=$('bus');b.hidden=!me;if(me){const [x,y]=toScreen(me.lat,me.lng);b.style.left=x+'px';b.style.top=y+'px'}
+ let pts=[];
+ if(S.sorting){const rest=S.students.filter(s=>has(s)&&s.status=='red');pts=(me?[me]:[]).concat(rest).map(s=>toScreen(s.lat,s.lng).join(','))}
+ $('route').firstElementChild.setAttribute('points',pts.join(' '));
+}
+let raf=0;function redraw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawTiles();placePins()})}
+function setView(la,lo,z){M.lat=Math.max(-85,Math.min(85,la));M.lng=lo;if(z!==undefined)M.z=Math.max(M.minZ,Math.min(M.maxZ,z));redraw()}
+function zoomAt(nz,px,py){
+ nz=Math.max(M.minZ,Math.min(M.maxZ,nz));const W=mapEl.clientWidth/2,H=mapEl.clientHeight/2;
+ let [cx,cy]=proj(M.lat,M.lng,M.z);const [la,lo]=unproj(cx+px-W,cy+py-H,M.z),[ax,ay]=proj(la,lo,nz);
+ const c=unproj(ax-px+W,ay-py+H,nz);setView(c[0],c[1],nz);
+}
+function fitAll(){
+ const p=S.students.filter(has).map(s=>[s.lat,s.lng]);if(me)p.push([me.lat,me.lng]);
+ if(!p.length)return toast('أضيفي موقع طالبة أولاً');
+ const q=p.map(([a,b])=>proj(a,b,0)),xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const W=Math.max(100,mapEl.clientWidth-200),H=Math.max(80,mapEl.clientHeight-110);
+ const z=Math.min(16,Math.log2(Math.min(W/Math.max(x1-x0,1e-9),H/Math.max(y1-y0,1e-9))));
+ const c=unproj((x0+x1)/2,(y0+y1)/2,0);follow=false;setView(c[0],c[1],z);
+}
+const ptrs=new Map();let moved=false,downAt=null;
+mapEl.addEventListener('pointerdown',e=>{
+ ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size==1){moved=false;downAt=[e.clientX,e.clientY]}else moved=true;
+ if(!e.target.closest('.pin'))mapEl.setPointerCapture(e.pointerId);
+});
+addEventListener('pointermove',e=>{
+ const o=ptrs.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];
+ if(downAt&&Math.hypot(n[0]-downAt[0],n[1]-downAt[1])>6)moved=true;
+ if(!moved)return; follow=false;
+ const before=[...ptrs.values()];ptrs.set(e.pointerId,n);const after=[...ptrs.values()];
+ const mid=a=>a.length>1?[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2]:a[0];
+ const b=mid(before),a=mid(after);
+ let [cx,cy]=proj(M.lat,M.lng,M.z);const c=unproj(cx-(a[0]-b[0]),cy-(a[1]-b[1]),M.z);setView(c[0],c[1]);
+ if(after.length>1){const d0=Math.hypot(before[0][0]-before[1][0],before[0][1]-before[1][1]),d1=Math.hypot(after[0][0]-after[1][0],after[0][1]-after[1][1]);
+  if(d0>0&&d1>0){const r=mapEl.getBoundingClientRect();zoomAt(M.z+Math.log2(d1/d0),a[0]-r.left,a[1]-r.top)}}
+});
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>ptrs.delete(e.pointerId)));
+mapEl.addEventListener('wheel',e=>{e.preventDefault();const r=mapEl.getBoundingClientRect();zoomAt(M.z-e.deltaY*.003,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+new ResizeObserver(redraw).observe(mapEl);
+$('zin').onclick=()=>setView(M.lat,M.lng,M.z+1);
+$('zout').onclick=()=>setView(M.lat,M.lng,M.z-1);
+$('fit').onclick=fitAll;
+$('layer').onclick=()=>{S.sat=!S.sat;save();layerLabel();redraw()};
+function layerLabel(){$('layer').textContent=S.sat?'🗺️ خريطة عادية':'🛰️ قمر صناعي'}
+$('full').onclick=()=>{const f=$('app').classList.toggle('full');$('full').textContent=f?'↙ إظهار القائمة':'⛶ تكبير'};
+
+/* ---- render ---- */
+function render(){
+ const t=S.students.length,d=S.students.filter(s=>s.status=='green').length,p=t?Math.round(d/t*100):0;
+ $('sTotal').textContent=t;$('sDone').textContent=d;$('sLeft').textContent=t-d;$('sPct').textContent=p+'%';$('sBar').style.width=p+'%';
+ $('date').textContent=new Date().toLocaleDateString('ar-OM-u-nu-latn',{weekday:'long',day:'numeric',month:'long'});
+ $('pins').innerHTML=S.students.filter(has).map(s=>`<div class="pin" data-id="${s.id}"><i class="${s.status}">${esc(s.num)}</i><span>${esc(s.name)}</span></div>`).join('');
+ $('list').innerHTML=S.students.map((s,i)=>{
+  let sub=LABEL[s.status];if(!has(s))sub='⚠️ لم يُضف الموقع';else if(me)sub+=' · '+fmt(dist(me.lat,me.lng,s.lat,s.lng));
+  return `<div class="row ${s.status=='green'?'done':s.status=='orange'?'prob':''}" data-id="${s.id}">
+   <button class="check ${s.status}" data-a="check" aria-label="تم الاستلام">${s.status=='green'?'✓':s.status=='orange'?'!':''}</button>
+   <button class="who" data-a="open"><b>${esc(s.num)}. ${esc(s.name)}</b><small>${sub}</small></button>
+   ${S.sorting?`<div class="mv"><button data-a="up" aria-label="للأعلى" ${i?'':'disabled'}>▲</button><button data-a="down" aria-label="للأسفل" ${i<t-1?'':'disabled'}>▼</button></div>`:''}
+   ${has(s)?`<button class="icon" data-a="nav" aria-label="فتح الملاحة">🧭</button>`:''}
+   <button class="icon" data-a="edit" aria-label="تعديل">✏️</button></div>`}).join('')||'<p style="text-align:center">لا توجد طالبات. اضغطي «إضافة طالبة».</p>';
+ placePins();
+}
+function setStatus(id,st){const s=S.students.find(q=>q.id==id);if(!s)return;s.status=st;s.near=false;if(st=='red')s.alerted=false;save();dropAlert(id);render()}
+$('list').onclick=e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('.row').dataset.id,i=S.students.findIndex(q=>q.id==id),s=S.students[i],a=b.dataset.a;
+ if(a=='check')setStatus(id,s.status=='green'?'red':'green');
+ if(a=='edit')editor(s);
+ if(a=='nav')openNav(s);
+ if(a=='open'){if(has(s)){follow=false;setView(s.lat,s.lng,Math.max(M.z,16))}card(s)}
+ if(a=='up'||a=='down'){const j=i+(a=='up'?-1:1);if(j<0||j>=S.students.length)return;[S.students[i],S.students[j]]=[S.students[j],S.students[i]];save();render()}
+};
+$('pins').onclick=e=>{const p=e.target.closest('.pin');if(p&&!moved&&!picking)card(S.students.find(q=>q.id==p.dataset.id))};
+function openNav(s){const a=document.createElement('a');a.href=navURL(s);a.target='_blank';a.rel='noopener';a.click()}
+
+/* ---- sheets ---- */
+function sheet(html){$('sheetbox').innerHTML=html;$('sheet').hidden=false;$('sheetbox').scrollTop=0}
+function close_(){$('sheet').hidden=true;$('sheetbox').innerHTML=''}
+function ask(title,text,yes,fn){sheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><button class="danger" id="yes">${esc(yes)}</button><button id="no">إلغاء</button>`);$('yes').onclick=()=>{close_();fn()};$('no').onclick=close_}
+function card(s){
+ sheet(`<h2>${esc(s.num)}. ${esc(s.name)}</h2>
+  <p>الحالة: <b>${LABEL[s.status]}</b>${has(s)&&me?' · تبعد '+fmt(dist(me.lat,me.lng,s.lat,s.lng)):''}</p>
+  <button class="ok" data-s="green">✓ تم استلام الطالبة</button>
+  <div class="two"><button class="warn" data-s="orange">⚠️ تجاوز / مشكلة</button><button class="danger" data-s="red">لم أصل بعد</button></div>
+  ${has(s)?`<a href="${esc(navURL(s))}" target="_blank" rel="noopener" id="cnav" style="display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--brand);color:#fff;font-weight:600;text-decoration:none">🧭 فتح الملاحة</a>`:''}
+  <div class="two"><button id="cedit">✏️ تعديل</button><button id="cclose">إغلاق</button></div>`);
+ $('sheetbox').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{close_();setStatus(s.id,b.dataset.s)});
+ $('cedit').onclick=()=>editor(s);$('cclose').onclick=close_;
+}
+function editor(s,draft){
+ const isNew=!s;let next=1;while(S.students.some(q=>q.num==String(next)))next++;
+ const d=draft||{num:s?s.num:String(next),name:s?s.name:'',loc:s&&has(s)?s.lat+', '+s.lng:''};
+ sheet(`<h2>${isNew?'إضافة طالبة':'تعديل بيانات الطالبة'}</h2>
+  <label for="fName">اسم الطالبة</label><input id="fName" value="${esc(d.name)}" placeholder="مثال: مريم">
+  <label for="fNum">رقم الطالبة</label><input id="fNum" inputmode="numeric" value="${esc(d.num)}">
+  <label for="fLoc">رابط Google Maps أو الإحداثيات</label>
+  <textarea id="fLoc" rows="2" dir="ltr" placeholder="23.5880, 58.3829">${esc(d.loc)}</textarea>
+  <div id="fMsg" class="msg" hidden></div>
+  <button id="fPick">🗺️ اختيار الموقع من الخريطة</button>
+  <button id="fHere">📍 أنا عند بيتها الآن</button>
+  <div class="two"><button class="primary" id="fSave">حفظ</button><button id="fCancel">إلغاء</button></div>
+  ${isNew?'':'<button class="danger" id="fDel">🗑️ حذف الطالبة</button>'}`);
+ const msg=(h,c)=>{const e=$('fMsg');e.hidden=!h;e.className='msg '+(c||'');e.innerHTML=h};
+ const check=()=>{const v=$('fLoc').value.trim();if(!v)return msg('');const p=parseLoc(v);
+  if(p)return msg('✅ تم التعرف على الموقع','good');
+  if(isShort(v)){const u=(v.match(/https?:\/\/[^\s"<>]+/)||[''])[0];return msg('هذا رابط مختصر، وGoogle لا تسمح بقراءة الموقع منه مباشرة. اختاري طريقة:<br>1. افتحي Google Maps، اضغطي مطولاً على البيت، انسخي الأرقام (مثل <span dir="ltr">23.58, 58.38</span>) والصقيها هنا.<br>2. أو اضغطي «اختيار الموقع من الخريطة».'+(u?`<br><a href="${esc(u)}" target="_blank" rel="noopener">فتح الرابط لرؤية المكان</a>`:''),'bad')}
+  msg('لم أجد موقعاً في هذا النص. الصقي رابطاً فيه إحداثيات أو رقمين مثل <span dir="ltr">23.58, 58.38</span>','bad')};
+ $('fLoc').oninput=check;check();
+ const read=()=>({num:$('fNum').value.trim(),name:$('fName').value.trim(),loc:$('fLoc').value.trim()});
+ $('fCancel').onclick=close_;
+ $('fPick').onclick=()=>{const dr=read();close_();startPick(parseLoc(dr.loc),p=>editor(s,p?{...dr,loc:p[0]+', '+p[1]}:dr))};
+ $('fHere').onclick=()=>{if(!navigator.geolocation)return msg('GPS غير متاح هنا','bad');msg('جارٍ تحديد موقعك…');
+  navigator.geolocation.getCurrentPosition(p=>{if(!$('fLoc'))return;$('fLoc').value=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6);check()},e=>{if($('fMsg'))msg(gpsError(e),'bad')},{enableHighAccuracy:true,timeout:15000})};
+ $('fSave').onclick=()=>{const v=read(),p=parseLoc(v.loc);
+  if(!v.name)return msg('اكتبي اسم الطالبة','bad');
+  if(v.loc&&!p)return check();
+  let t=s;if(isNew){t=blank(0);S.students.push(t)}
+  const changed=p?(t.lat!==p[0]||t.lng!==p[1]):t.lat!==null;
+  t.name=v.name;t.num=v.num;t.lat=p?p[0]:null;t.lng=p?p[1]:null;if(changed){t.near=t.alerted=false;dropAlert(t.id)}
+  close_();if(save())toast('تم الحفظ ✓');render();if(p){follow=false;setView(p[0],p[1],Math.max(M.z,15))}};
+ if(!isNew)$('fDel').onclick=()=>ask('حذف '+s.name+'؟','سيُحذف اسمها وموقعها نهائياً.','نعم، احذفي',()=>{S.students=S.students.filter(q=>q.id!=s.id);save();dropAlert(s.id);render();toast('تم الحذف')});
+}
+let picking=null;
+function startPick(p,done){
+ picking=done;if(p)setView(p[0],p[1],Math.max(M.z,17));
+ $('cross').hidden=$('pickbar').hidden=false;$('ctlR').hidden=true;$('app').classList.add('full');
+ toast('حرّكي الخريطة حتى يصير الدبوس فوق البيت');redraw();
+}
+function endPick(p){const f=picking;picking=null;$('cross').hidden=$('pickbar').hidden=true;$('ctlR').hidden=false;$('app').classList.remove('full');$('full').textContent='⛶ تكبير';f(p)}
+$('pickOk').onclick=()=>endPick([+M.lat.toFixed(6),+M.lng.toFixed(6)]);
+$('pickNo').onclick=()=>endPick(null);
+$('add').onclick=()=>editor(null);
+
+/* ---- route order: nearest neighbour + 2-opt / or-opt on an open path ---- */
+function shortest(items,start){
+ const n=items.length;if(n<2)return items.slice();
+ const D=(a,b)=>dist(a.lat,a.lng,b.lat,b.lng);
+ const len=r=>{let t=start?D(start,r[0]):0;for(let i=1;i<r.length;i++)t+=D(r[i-1],r[i]);return t};
+ const improve=r=>{let L=len(r),go=true;while(go){go=false;
+   for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++){const c=r.slice(0,i).concat(r.slice(i,j+1).reverse(),r.slice(j+1)),l=len(c);if(l<L-.01){r=c;L=l;go=true}}
+   for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(i==j)continue;const c=r.slice();c.splice(j,0,c.splice(i,1)[0]);const l=len(c);if(l<L-.01){r=c;L=l;go=true}}
+  }return [r,L]};
+ let best=null,bl=Infinity;
+ for(let f=0;f<n;f++){const left=items.slice(),r=[left.splice(f,1)[0]];
+  while(left.length){let k=0,b=Infinity;left.forEach((x,i)=>{const q=D(r[r.length-1],x);if(q<b){b=q;k=i}});r.push(left.splice(k,1)[0])}
+  const [c,l]=improve(r);if(l<bl){bl=l;best=c}}
+ return best;
+}
+$('sort').onclick=()=>{
+ if(S.students.filter(s=>has(s)&&s.status=='red').length<2)return toast('يلزم طالبتان على الأقل بموقع ولم تُستلما بعد');
+ const run=start=>{
+  const todo=S.students.filter(s=>has(s)&&s.status=='red'),rest=S.students.filter(s=>!(has(s)&&s.status=='red'));
+  S.students=shortest(todo,start).concat(rest);S.sorting=true;save();render();fitAll();
+  $('listwrap').scrollTop=0;toast(start?'تم الترتيب من موقع الباص ✓ عدّلي بالأسهم إن احتجتِ':'تم الترتيب ✓ (شغّلي «موقعي الحالي» للترتيب من مكان الباص)');
+ };
+ run(me);
+};
+$('reset').onclick=()=>ask('بدء جولة جديدة؟','ستعود كل الطالبات إلى «لم أصل بعد». الأسماء والمواقع والترتيب تبقى كما هي.','نعم، ابدئي جولة جديدة',()=>{
+ S.students.forEach(s=>{s.status='red';s.near=s.alerted=false});save();$('alerts').innerHTML='';render();toast('جولة جديدة ✓')});
+
+/* ---- GPS + proximity ---- */
+let me=null,watchId=null,follow=false,lock=null,audio=null,lastList=0;
+function gpsError(e){return e.code==1?'الموقع غير مسموح. من إعدادات الآيفون: الخصوصية والأمان ← خدمات الموقع ← فعّليها لـ Safari.':'تعذر تحديد الموقع. تأكدي من تشغيل GPS وجربي في مكان مفتوح.'}
+async function keepAwake(){try{if(navigator.wakeLock&&watchId!==null&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')keepAwake()});
+function beep(){try{if(!audio)return;audio.resume();[0,.28,.56].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.18)})}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([250,100,250])}catch(e){}}
+addEventListener('pointerdown',()=>{try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}});
+function dropAlert(id){document.querySelectorAll(`.alert[data-id="${id}"]`).forEach(e=>e.remove())}
+function showAlert(s,d){
+ dropAlert(s.id);const e=document.createElement('div');e.className='alert';e.dataset.id=s.id;
+ e.innerHTML=`<b>🔔 اقتربتِ من بيت ${esc(s.name)}</b><p>تبعد تقريباً ${fmt(d)}</p><div><button class="ok">✓ تم استلام الطالبة</button><button>إخفاء</button></div>`;
+ const [a,b]=e.querySelectorAll('button');a.onclick=()=>setStatus(s.id,'green');b.onclick=()=>e.remove();
+ $('alerts').appendChild(e);beep();
+}
+function onPos(p){
+ const first=!me;me={lat:p.coords.latitude,lng:p.coords.longitude};
+ let dirty=false,status=false;
+ if(!(p.coords.accuracy>150))for(const s of S.students){
+  if(!has(s)||s.status!='red')continue;
+  const d=dist(me.lat,me.lng,s.lat,s.lng);
+  if(d<=S.radius){if(!s.near){s.near=true;dirty=true}if(S.alerts&&!s.alerted){s.alerted=true;dirty=true;showAlert(s,d)}}
+  else if(s.near&&d>S.radius+150){s.near=false;s.status='orange';dirty=status=true;dropAlert(s.id);toast('🟠 تجاوزتِ بيت '+s.name+' دون تسجيل استلامها')}
+ }
+ if(dirty)save();
+ if(follow)setView(me.lat,me.lng,first?Math.max(M.z,15):M.z);
+ if(first||status||Date.now()-lastList>4000){lastList=Date.now();render()}
+ placePins();
+}
+function stopGPS(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;me=null;follow=false;if(lock){lock.release().catch(()=>{});lock=null}$('gps').classList.remove('on');$('gps').textContent='📍 موقعي الحالي';render();redraw()}
+$('gps').onclick=()=>{
+ if(watchId!==null){if(!follow&&me){follow=true;setView(me.lat,me.lng,Math.max(M.z,15));return}stopGPS();return toast('أُوقف تتبع الموقع')}
+ if(!navigator.geolocation||!window.isSecureContext)return toast('GPS يعمل فقط عند فتح الموقع برابط يبدأ بـ https');
+ follow=true;$('gps').classList.add('on');$('gps').textContent='📍 التتبع يعمل';
+ watchId=navigator.geolocation.watchPosition(onPos,e=>{if(e.code==1){stopGPS();toast(gpsError(e))}else if(!me)toast(gpsError(e))},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+ keepAwake();
+};
+
+/* ---- settings + backup ---- */
+$('settings').onclick=()=>{
+ sheet(`<h2>التنبيهات</h2>
+  <label for="oAlerts">تنبيه عند الاقتراب من بيت طالبة</label>
+  <select id="oAlerts"><option value="1">مفعّل</option><option value="0">متوقف</option></select>
+  <label for="oRadius">مسافة التنبيه</label>
+  <select id="oRadius"><option value="100">100 متر</option><option value="200">200 متر</option><option value="300">300 متر</option></select>
+  <button id="oTest">🔊 تجربة صوت التنبيه</button>
+  <button id="oLine">${S.sorting?'إخفاء خط المسار وأسهم الترتيب':'إظهار خط المسار وأسهم الترتيب'}</button>
+  <h2 style="margin-top:8px">النسخة الاحتياطية</h2>
+  <p>انسخي بياناتك واحفظيها في الملاحظات. إذا تغير جوالك، الصقيها هنا واضغطي استرجاع.</p>
+  <button id="oCopy">📋 نسخ بياناتي</button>
+  <textarea id="oData" rows="3" dir="ltr" placeholder="الصقي النسخة الاحتياطية هنا"></textarea>
+  <button id="oRestore">استرجاع</button>
+  <button class="primary" id="oClose">تم</button>`);
+ $('oAlerts').value=S.alerts?'1':'0';$('oRadius').value=S.radius;
+ $('oAlerts').onchange=e=>{S.alerts=e.target.value=='1';if(!S.alerts)$('alerts').innerHTML='';save()};
+ $('oRadius').onchange=e=>{S.radius=+e.target.value;save()};
+ $('oTest').onclick=beep;
+ $('oLine').onclick=()=>{S.sorting=!S.sorting;save();render();close_()};
+ $('oClose').onclick=close_;
+ $('oCopy').onclick=()=>{const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('نُسخت ✓ الصقيها في الملاحظات')).catch(()=>{$('oData').value=t;$('oData').select();toast('انسخي النص المحدد')})};
+ $('oRestore').onclick=()=>{let d;try{d=clean(JSON.parse($('oData').value))}catch(e){return toast('هذا النص ليس نسخة احتياطية صحيحة')}
+  ask('استرجاع النسخة؟','ستحل '+d.students.length+' طالبة من النسخة محل القائمة الحالية.','نعم، استرجعي',()=>{S=d;save();$('alerts').innerHTML='';layerLabel();render();redraw();if(S.students.some(has))fitAll();toast('تم الاسترجاع ✓')})};
+};
+$('sheet').onclick=e=>{if(e.target.id=='sheet'&&!$('fName'))close_()};
+
+layerLabel();render();redraw();
+if(S.students.some(has))fitAll();
+</script>
+</body>
+</html>
